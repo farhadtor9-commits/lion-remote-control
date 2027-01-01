@@ -48,7 +48,6 @@ jobs:
           echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
 
       - name: Install Dependencies
-        working-directory: .
         run: |
           cd "$APP_DIR"
           npm install --legacy-peer-deps
@@ -60,7 +59,7 @@ jobs:
           cd "$APP_DIR"
           npm run build
 
-            - name: Configure Capacitor
+      - name: Configure Capacitor
         run: |
           cd "$APP_DIR"
           rm -f capacitor.config.ts capacitor.config.js
@@ -71,11 +70,6 @@ jobs:
             "webDir": "dist"
           }
           EOF
-          npx cap add android
-          npx cap sync android
-        run: |
-          cd "$APP_DIR"
-          npx cap init "Farhad Remote" "com.farhad.remote" --web-dir=dist
           npx cap add android
           npx cap sync android
 
