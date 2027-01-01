@@ -37,28 +37,39 @@ jobs:
           accept-android-sdk-licenses: true
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      - name: Build Web Project
-        
-      - name: Build Web Project
+      - name: Find Web Project
         run: |
-          APP_DIR=$(dirname "$(find project -name package.json -type f | head -1)")
-          cd "$APP_DIR"
+          PACKAGE_FILE=$(find project -name package.json -type f | head -1)
+          if [ -z "$PACKAGE_FILE" ]; then
+            echo "package.json not found"
+            exit 1
+          fi
+          APP_DIR=$(dirname "$PACKAGE_FILE")
+          echo "APP_DIR=$APP_DIR" >> "$GITHUB_ENV"
 
-          npm pkg set devDependencies.esbuild="^0.28.2"
+      - name: Install Dependencies
+        working-directory: .
+        run: |
+          cd "$APP_DIR"
           npm install --legacy-peer-deps
           npm install @capacitor/core@6 @capacitor/android@6 --legacy-peer-deps
           npm install --save-dev @capacitor/cli@6 --legacy-peer-deps
 
+      - name: Build Web Project
+        run: |
+          cd "$APP_DIR"
           npm run build
 
+      - name: Configure Capacitor
+        run: |
+          cd "$APP_DIR"
           npx cap init "Farhad Remote" "com.farhad.remote" --web-dir=dist
           npx cap add android
           npx cap sync android
+
       - name: Build Android APK
         run: |
-          APP_DIR=$(dirname "$(find project -name capacitor.config.json -o -name capacitor.config.ts | head -1)")
           cd "$APP_DIR/android"
-
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -66,5 +77,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Farhad-Remote-APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: project/**/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
