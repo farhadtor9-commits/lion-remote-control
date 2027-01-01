@@ -1,5 +1,5 @@
 
-name: Build Lion Remote APK
+name: Build Farhad Remote APK
 
 on:
   workflow_dispatch:
@@ -15,12 +15,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract New Project
+      - name: Extract Project
         run: |
           mkdir -p project
           unzip -q farhad-remote.zip -d project
-          echo "PROJECT EXTRACTED"
-          find project -maxdepth 4 -type f | head -100
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -32,23 +35,28 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
-      
-        
-
-      - name: Find and Build Android Project
+      - name: Build Web Project
         run: |
-          GRADLE_FILE=$(find project -name gradlew -type f | head -1)
+          APP_DIR=$(dirname "$(find project -name package.json -type f | head -1)")
+          cd "$APP_DIR"
 
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "ERROR: gradlew not found"
-            exit 1
-          fi
+          npm install
+          npm install @capacitor/core@6 @capacitor/android@6
+          npm install --save-dev @capacitor/cli@6
 
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
-          cd "$PROJECT_DIR"
+          npm run build
+
+          npx cap init "Farhad Remote" "com.farhad.remote" --web-dir=dist
+
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Android APK
+        run: |
+          APP_DIR=$(dirname "$(find project -name capacitor.config.json -o -name capacitor.config.ts | head -1)")
+          cd "$APP_DIR/android"
 
           chmod +x gradlew
           ./gradlew assembleDebug
