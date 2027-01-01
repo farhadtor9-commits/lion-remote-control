@@ -1,5 +1,5 @@
 
-name: Inspect Android Build Settings
+name: Build Lion Remote APK
 
 on:
   workflow_dispatch:
@@ -8,25 +8,35 @@ on:
       - main
 
 jobs:
-  inspect:
+  build:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract project
+      - name: Extract Android project
         run: |
           unzip -q "LionRemote-Android-Kotlin (2).zip" -d project
+          cd "project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid"
+          ls -la
 
-      - name: Show Gradle settings
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Debug APK
         run: |
           cd "project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid"
-          echo "ROOT GRADLE:"
-          cat build.gradle.kts
-          echo "APP GRADLE:"
-          cat app/build.gradle.kts
-          echo "SETTINGS:"
-          cat settings.gradle.kts
-          echo "GRADLE WRAPPER:"
-          find . -maxdepth 4 -type f | grep -E 'gradlew|gradle-wrapper' || true
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lion-Remote-APK
+          path: project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid/app/build/outputs/apk/debug/*.apk
