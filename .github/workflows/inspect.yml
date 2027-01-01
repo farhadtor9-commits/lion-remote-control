@@ -1,5 +1,5 @@
 
-name: Inspect Android ZIP
+name: Inspect Android Build Settings
 
 on:
   workflow_dispatch:
@@ -10,10 +10,23 @@ on:
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - name: Inspect ZIP contents
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
         run: |
-          echo "ZIP CONTENTS:"
-          unzip -l "LionRemote-Android-Kotlin (2).zip"
+          unzip -q "LionRemote-Android-Kotlin (2).zip" -d project
+
+      - name: Show Gradle settings
+        run: |
+          cd "project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid"
+          echo "ROOT GRADLE:"
+          cat build.gradle.kts
+          echo "APP GRADLE:"
+          cat app/build.gradle.kts
+          echo "SETTINGS:"
+          cat settings.gradle.kts
+          echo "GRADLE WRAPPER:"
+          find . -maxdepth 4 -type f | grep -E 'gradlew|gradle-wrapper' || true
