@@ -15,37 +15,40 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract Android project
+      - name: Extract New Project
         run: |
-          unzip -q "LionRemote-Android-Kotlin (2).zip" -d project
+          mkdir -p project
+          unzip -q farhad-remote.zip -d project
+          echo "PROJECT EXTRACTED"
+          find project -maxdepth 4 -type f | head -100
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Setup Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
+        uses: android-actions/setup-android@v3
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-
-      - name: Build Debug APK
+      - name: Find and Build Android Project
         run: |
-          cd "project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid"
-          gradle assembleDebug
+          GRADLE_FILE=$(find project -name gradlew -type f | head -1)
+
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "ERROR: gradlew not found"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cd "$PROJECT_DIR"
+
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Lion-Remote-APK
-          path: 'project/LionRemote-Android-Kotlin (2)/LionRemoteAndroid/app/build/outputs/apk/debug/*.apk'
+          name: Farhad-Remote-APK
+          path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
